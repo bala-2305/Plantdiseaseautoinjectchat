@@ -2,7 +2,6 @@
 
 import streamlit as st
 from openai import OpenAI
-import urllib.parse
 
 # --- CONFIGURATION ---
 a4f_api_key = "ddc-a4f-8e7da07911b743719103d82d372727d9"
@@ -51,9 +50,9 @@ if "language" not in st.session_state or st.session_state.language != language:
     st.session_state.messages = [{"role": "system", "content": txt["system_prompt"]}]
     st.session_state.language = language
 
-# 👉 Check for initial query from URL
-query_params = st.experimental_get_query_params()
-initial_disease_query = query_params.get("disease", [None])[0]
+# ✅ UPDATED: Use st.query_params instead of deprecated function
+query_params = st.query_params
+initial_disease_query = query_params.get("disease")
 
 if initial_disease_query and len(st.session_state.messages) == 1:
     auto_question = f"Tell me more about {initial_disease_query}"
