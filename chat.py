@@ -37,7 +37,7 @@ LANGUAGES = {
     }
 }
 
-# --- STREAMLIT UI ---
+# --- STREAMLIT UI SETUP ---
 st.set_page_config(page_title="AI Plant Disease Expert", layout="centered")
 language = st.sidebar.selectbox("🌐 Language / மொழி / भाषा", list(LANGUAGES.keys()))
 txt = LANGUAGES[language]
@@ -45,16 +45,17 @@ txt = LANGUAGES[language]
 st.title(txt["title"])
 st.markdown(txt["description"])
 
-# Reset chat messages if language changes
+# --- INITIALIZE SESSION STATE ---
 if "language" not in st.session_state or st.session_state.language != language:
     st.session_state.messages = [{"role": "system", "content": txt["system_prompt"]}]
     st.session_state.language = language
+    st.session_state.auto_question_handled = False
 
-# ✅ UPDATED: Use st.query_params instead of deprecated function
+# --- AUTO-INJECT QUERY FROM URL ---
 query_params = st.query_params
 initial_disease_query = query_params.get("disease")
 
-if initial_disease_query and len(st.session_state.messages) == 1:
+if initial_disease_query and len(st.session_state.messages) == 1 and not st.session_state.auto_question_handled:
     auto_question = f"Tell me more about {initial_disease_query}"
     st.session_state.messages.append({"role": "user", "content": auto_question})
     with st.chat_message("user"):
@@ -75,12 +76,15 @@ if initial_disease_query and len(st.session_state.messages) == 1:
         except Exception as e:
             response_placeholder.error(f"{txt['error']} {e}")
 
-# Show chat history
+    # ✅ Prevent auto-injection from repeating
+    st.session_state.auto_question_handled = True
+
+# --- DISPLAY CHAT HISTORY ---
 for msg in st.session_state.messages[1:]:
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
 
-# User input
+# --- USER CHAT INPUT ---
 user_input = st.chat_input(txt["placeholder"])
 if user_input:
     st.session_state.messages.append({"role": "user", "content": user_input})
